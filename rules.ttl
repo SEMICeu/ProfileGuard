@@ -1,0 +1,85 @@
+@prefix dc: <http://purl.org/dc/terms/> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix shacl: <http://www.w3.org/ns/shacl#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+@prefix ex: <http://example.com/ns#> .
+
+#[] a shacl:NodeShape ;
+#    shacl:target [
+#		a ex:hasTargetClassTarget ;
+#		ex:hasTargetClass dcat:Dataset ;
+#	] ;
+#    shacl:property [
+#        a shacl:PropertyShape ;
+#        shacl:path shacl:closed ;
+#        shacl:hasValue true 
+#    ] .
+
+[] a shacl:NodeShape ;
+    shacl:target [
+		a ex:hasTargetClassTargetAndPropertyPath ;
+		ex:hasTargetClass dcat:Dataset ;
+        ex:hasPath dc:spatial
+	] ;
+    shacl:property [
+        a shacl:PropertyShape ;
+        shacl:path shacl:closed ;
+        shacl:hasValue true 
+    ] .
+
+
+ex:
+	shacl:declare [
+		shacl:prefix "ex" ;
+		shacl:namespace "http://example.com/ns#" ;
+	] .
+
+ex:hasTargetClassTarget
+	a shacl:SPARQLTargetType ;
+	rdfs:subClassOf shacl:Target ;
+	shacl:labelTemplate "All NodeShapes targetting {$target}" ;
+	shacl:parameter [
+		shacl:path ex:hasTargetClass ;
+		shacl:description "The targetClass that the focus nodes points to." ;
+		shacl:nodeKind shacl:IRI ;
+	] ;
+	shacl:prefixes ex: ;
+	shacl:select """
+		SELECT distinct ?this
+		WHERE {
+			?this a shacl:NodeShape .
+			?this shacl:targetClass $hasTargetClass .
+		}
+		""" .
+
+ex:hasTargetClassTargetAndPropertyPath
+	a shacl:SPARQLTargetType ;
+	rdfs:subClassOf shacl:Target ;
+	shacl:labelTemplate "All NodeShapes targetting {$target}" ;
+	shacl:parameter [
+		shacl:path ex:hasTargetClass ;
+		shacl:description "The targetClass that the focus nodes points to." ;
+		shacl:nodeKind shacl:IRI ;
+	] ;
+    shacl:parameter [
+		shacl:path ex:hasPath ;
+		shacl:description "The targetClass that the focus nodes points to." ;
+		shacl:nodeKind shacl:IRI ;
+	] ;
+	shacl:prefixes ex: ;
+	shacl:select """
+		SELECT distinct ?this
+		WHERE {
+			?node a shacl:NodeShape .
+			?node shacl:targetClass $hasTargetClass .
+            ?node shacl:property ?this .
+            ?this shacl:path $hasPath .
+		}
+		""" .
