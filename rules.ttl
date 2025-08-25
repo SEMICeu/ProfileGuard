@@ -9,12 +9,24 @@
 @prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-@prefix ex: <http://example.com/ns#> .
+@prefix pg: <http://semic.eu/profileguard/ns#> .
 
 #[] a shacl:NodeShape ;
 #    shacl:target [
-#		a ex:hasTargetClassTarget ;
-#		ex:hasTargetClass dcat:Dataset ;
+#		a pg:nodeShapeByTargetClass ;
+#		pg:hasTargetClass dcat:Dataset ;
+#	] ;
+#    shacl:property [
+#        a shacl:PropertyShape ;
+#        shacl:path shacl:closed ;
+#        shacl:hasValue true 
+#    ] .
+
+#[] a shacl:NodeShape ;
+#    shacl:target [
+#		a pg:properyShapeByTargetAndPath ;
+#		pg:hasTargetClass dcat:Dataset ;
+#        pg:hasPath dc:spatial
 #	] ;
 #    shacl:property [
 #        a shacl:PropertyShape ;
@@ -24,33 +36,34 @@
 
 [] a shacl:NodeShape ;
     shacl:target [
-		a ex:hasTargetClassTargetAndPropertyPath ;
-		ex:hasTargetClass dcat:Dataset ;
-        ex:hasPath dc:spatial
+		a pg:properyShapeByTargetAndPathAndPredicate ;
+		pg:hasTargetClass dcat:Dataset ;
+        pg:hasPath dcat:temporalResolution ;
+        pg:hasPredicate shacl:maxCount ;
 	] ;
     shacl:property [
-        a shacl:PropertyShape ;
-        shacl:path shacl:closed ;
-        shacl:hasValue true 
+        pg:hasIdentifier "e73b7a1d-98e2-47dc-8c24-daa5b600e990" ;
+        shacl:path shacl:maxCount ;
+        shacl:minCount 1 ; # static, property should always be there.
+        shacl:maxInclusive 1 ;
     ] .
 
-
-ex:
+pg:
 	shacl:declare [
-		shacl:prefix "ex" ;
-		shacl:namespace "http://example.com/ns#" ;
+		shacl:prefix "pg" ;
+		shacl:namespace "http://semic.eu/profileguard/ns#" ;
 	] .
 
-ex:hasTargetClassTarget
+pg:nodeShapeByTargetClass
 	a shacl:SPARQLTargetType ;
 	rdfs:subClassOf shacl:Target ;
 	shacl:labelTemplate "All NodeShapes targetting {$target}" ;
 	shacl:parameter [
-		shacl:path ex:hasTargetClass ;
-		shacl:description "The targetClass that the focus nodes points to." ;
+		shacl:path pg:hasTargetClass ;
+		shacl:description "The targetClass of the NodeShape." ;
 		shacl:nodeKind shacl:IRI ;
 	] ;
-	shacl:prefixes ex: ;
+	shacl:prefixes pg: ;
 	shacl:select """
 		SELECT distinct ?this
 		WHERE {
@@ -59,27 +72,60 @@ ex:hasTargetClassTarget
 		}
 		""" .
 
-ex:hasTargetClassTargetAndPropertyPath
+pg:properyShapeByTargetAndPath
 	a shacl:SPARQLTargetType ;
 	rdfs:subClassOf shacl:Target ;
 	shacl:labelTemplate "All NodeShapes targetting {$target}" ;
 	shacl:parameter [
-		shacl:path ex:hasTargetClass ;
-		shacl:description "The targetClass that the focus nodes points to." ;
+		shacl:path pg:hasTargetClass ;
+		shacl:description "The targetClass of the NodeShape." ;
 		shacl:nodeKind shacl:IRI ;
 	] ;
     shacl:parameter [
-		shacl:path ex:hasPath ;
-		shacl:description "The targetClass that the focus nodes points to." ;
+		shacl:path pg:hasPath ;
+		shacl:description "The propertypath from the NodeShape to the PropertyShape" ;
 		shacl:nodeKind shacl:IRI ;
 	] ;
-	shacl:prefixes ex: ;
+	shacl:prefixes pg: ;
 	shacl:select """
-		SELECT distinct ?this
+		SELECT distinct (COALESCE(SAMPLE(?property), <required-property-not-found>) AS ?this)
 		WHERE {
 			?node a shacl:NodeShape .
 			?node shacl:targetClass $hasTargetClass .
-            ?node shacl:property ?this .
-            ?this shacl:path $hasPath .
+            ?node shacl:property ?property .
+            ?property shacl:path $hasPath .
+		}
+		""" .
+
+
+pg:properyShapeByTargetAndPathAndPredicate
+	a shacl:SPARQLTargetType ;
+	rdfs:subClassOf shacl:Target ;
+	shacl:labelTemplate "All NodeShapes targetting {$target}" ;
+	shacl:parameter [
+		shacl:path pg:hasTargetClass ;
+		shacl:description "The targetClass of the NodeShape." ;
+		shacl:nodeKind shacl:IRI ;
+	] ;
+    shacl:parameter [
+		shacl:path pg:hasPath ;
+		shacl:description "The propertypath from the NodeShape to the PropertyShape" ;
+		shacl:nodeKind shacl:IRI ;
+	] ;
+    shacl:parameter [
+		shacl:path pg:hasPredicate ;
+		shacl:description "The PropertyShape needs a triple with this predicate" ;
+		shacl:nodeKind shacl:IRI ;
+	] ;
+	shacl:prefixes pg: ;
+    
+	shacl:select """
+		SELECT distinct (COALESCE(SAMPLE(?property), pg:required-property-not-found) AS ?this)
+		WHERE {
+			?node a shacl:NodeShape .
+			?node shacl:targetClass $hasTargetClass .
+            ?node shacl:property ?property .
+            ?property shacl:path $hasPath .
+            ?property $hasPredicate ?obj .
 		}
 		""" .

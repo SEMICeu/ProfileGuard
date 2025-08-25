@@ -10,7 +10,7 @@ import argparse
 
 # log
 import logging
-logger = logging.getLogger("ProfileGuard")
+logger = logging.getLogger("shaclrules")
 handler = logging.StreamHandler()
 formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 handler.setFormatter(formatter)
@@ -18,8 +18,11 @@ logger.addHandler(handler)
 
 # plugins
 from shaclrules.registry import PluginRegistry
-registry = PluginRegistry(plugins_package='plugins')
-registry.load_plugins()
+plugin_registry = PluginRegistry(plugins_package='plugins')
+plugin_registry.load_plugins()
+
+# ruleset serializer
+from shaclrules.generator import Ruleset, ApplicationProfile, NodeShape, PropertyShape
 
 def main():
      # Load plugins dynamically from the plugins package
@@ -40,56 +43,52 @@ def main():
 
     set_log_level_to_verbosity(logger, args.verbose)
 
-    source_profile = args.ap_shapes
+    application_profile = ApplicationProfile(args.ap_shapes)
 
-    # Clone graph (pySHACL expects this for internal safety)
-    source_profile_shapes = ShapesGraph(clone_graph(source_profile))
+    # --list-plugins
+    if args.list_plugins:
+        logger.info(f"Plugins defined:")
+        for plugin_name, plugin in plugin_registry:
+            print(plugin_name)
+        exit(1)
 
-     # Make sure the SHACL model is valid.
+    # --list-targets
+    if args.list_targets:
+        logger.info(f"Classes validated by the provided application profile:")
+        for target, shape in application_profile:
+            print(target)
+        exit(1)
+
+    # --target-class is defined, limit targets
+    if args.target_class != None:
+        application_profile.filterTargets(args.target_class)
+
+    # --skip-validation not set, validate the model
     if not args.skip_check:
-        meta_report = meta_validate(source_profile)
+        meta_report = meta_validate(args.ap_shapes)
         conforms, results_graph, results_text = meta_report
         if not conforms:
-            print("The provided SHACL model contains errors, validations rules can't be generated.")
-            print(results_text)
+            logger.info("The provided SHACL model contains errors, validations rules can't be generated.")
+            logger.error(results_text)
             exit(1)
+    
 
-    # Build a list of target classes to process.
-    target_classes_full = {}
-    target_classes_to_process = {}
-    for shape in list(source_profile_shapes.shapes):
-        if shape.is_property_shape:
-            continue
-        node_targets = list(shape.target_classes())
-        if len(node_targets) == 0:
-            logger.error(f"The NodeShape {shape} doesn't have a class target defined. Only explicit class targets are supported at the moment.")
-        if len(node_targets) > 1:
-            logger.error(f"The NodeShape {shape} has multiple class targets defined. Only one explicit class target is supported at the moment.")
-        target = node_targets.pop()
-        target_classes_full[target] = shape
-        # @todo Move this to processing!
-        if args.target_class != None:
-            if target in args.target_class:
-                logger.info(f"Including <{target}> for processing")
-            else:
-                logger.debug(f"Skipping <{target}> as not in provided target list.")
-                continue
-        target_classes_to_process[target] = shape
+    # Process
+    ruleset = Ruleset()
 
-    if args.list_targets:
-        print(f"Classes validated by the provided application profile:")
-        for item in sorted(target_classes_full):
-            print("\t" + item)
-        exit(1)
 
-    if args.list_plugins:
-        print(f"Plugins defined:")
-        for item in sorted(registry.rules.keys()):
-            print("\t" + item)
-        exit(1)
+    for class_target, node_shape in application_profile:
+        for plugin_name, plugin in plugin_registry:
+            plugin.nodeShapeRules(ruleset, class_target, node_shape)
+        for property_shape in node_shape:
+            for plugin_name, plugin in plugin_registry:
+                plugin.propertyShapeRules(ruleset, class_target, node_shape, property_shape)
+
+    graph = ruleset.serialize()
+    print(graph.serialize(format='turtle'))
 
 def validPlugin(plugin_name):
-    if not registry.plugin_exists(plugin_name):
+    if not plugin_registry.plugin_exists(plugin_name):
         raise argparse.ArgumentTypeError(f"Plugin {plugin_name} is not defined.")
     return plugin_name
 
