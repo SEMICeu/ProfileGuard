@@ -35,8 +35,6 @@ class PluginRegistry:
 
     def run_plugins(self):
         # Run all loaded plugins
-        import pprint
-        pprint.pprint(self.rules)
         for rule in self.rules.values():
             
             inst = rule()

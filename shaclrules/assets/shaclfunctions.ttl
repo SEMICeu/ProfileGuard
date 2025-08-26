@@ -9,12 +9,12 @@
 @prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-@prefix pg: <http://semic.eu/profileguard/ns#> .
+@prefix pg: <http://data.europa.eu/semic/ns/profileguard#> .
 
 pg:
 	shacl:declare [
 		shacl:prefix "pg" ;
-		shacl:namespace "http://semic.eu/profileguard/ns#" ;
+		shacl:namespace "http://data.europa.eu/semic/ns/profileguard#" ;
 	] .
 
 pg:nodeShapeByTargetClass

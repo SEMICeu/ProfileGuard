@@ -4,6 +4,9 @@ run: .venv
 debug: .venv
 	.venv/bin/python app.py -l DEBUG
 
+shaclrules/_PG.py: profileguard.ttl
+	cd shaclrules ; python ../.venv/lib/python3.12/site-packages/rdflib/tools/defined_namespace_creator.py profileguard.ttl "http://data.europa.eu/semic/ns/profileguard#" PG
+
 install-requirements: .venv
 	.venv/bin/pip install -r requirements.txt
 

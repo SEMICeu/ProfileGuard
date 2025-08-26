@@ -76,11 +76,11 @@ def main():
     # Process
     ruleset = Ruleset()
 
-
     for class_target, node_shape in application_profile:
         for plugin_name, plugin in plugin_registry:
             plugin.nodeShapeRules(ruleset, class_target, node_shape)
-        for property_shape in node_shape:
+
+        for path, property_shape in node_shape:
             for plugin_name, plugin in plugin_registry:
                 plugin.propertyShapeRules(ruleset, class_target, node_shape, property_shape)
 

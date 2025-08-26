@@ -2,7 +2,8 @@ import os
 from pyshacl import ShapesGraph, Shape
 from pyshacl.rdfutil import clone_graph
 
-from rdflib import BNode, Graph, Literal, Node,  URIRef, SH
+from rdflib import RDF, BNode, Graph, Literal, Node,  URIRef, SH
+from shaclrules._PG import PG
 import uuid
 
 import logging
@@ -17,48 +18,106 @@ class Ruleset:
     #    return iter(self.targets)
 
     def getTarget(self, target_class : URIRef, property_path : URIRef, predicate : URIRef) -> 'PropertyShapeTarget':
+        if not isinstance(target_class, URIRef):
+            raise Exception('Not good')
         rule = (target_class, property_path, predicate)
         if rule in self.targets:
             return self.targets[rule]
+
         self.targets[rule] = PropertyShapeTarget(target_class, property_path, predicate)
         return self.targets[rule]
     
     def serialize(self):
         path = os.path.join(os.path.dirname(__file__), 'assets/shaclfunctions.ttl')
         graph = Graph().parse(path)
-
+        for rule_id, target in self.targets.items():
+            target.serialize(graph)
         return graph
 
 class PropertyShapeTarget:
     target_class : URIRef
     property_path : URIRef
     predicate : URIRef
-    properties = []
+    properties : list['Property'] = []
+    identity : URIRef
+    target_id : URIRef
 
     def __init__(self, target_class : URIRef, property_path : URIRef, predicate : URIRef):
         self.target_class = target_class
+        self.properties = []
         self.property_path = property_path
         self.predicate = predicate
+        self.identity = BNode()
+        self.target_id = BNode();
         
     def addProperty(self, path : URIRef):
         property = Property(path)
+
+        # Technically not needed, but this helps debug SHACL report errors.
+        property.addConstraint(PG.hasTargetClass, self.target_class)
+        property.addConstraint(PG.hasPath, self.property_path)
+        property.addConstraint(PG.hasPredicate, self.predicate)
+
+        # If the source profile defines a property, the derived profile must too
+        # @fixme This chould only be added if a property is required
+        property.addConstraint(SH.minCount, Literal(1))
+
+
         self.properties.append(property)
         return property
-        
+
+    def serialize(self, graph : Graph):
+        """
+        [] a shacl:NodeShape ;
+            shacl:target [
+		        a pg:properyShapeByTargetAndPathAndPredicate ;
+		        pg:hasTargetClass $targetClass ;
+                pg:hasPath $path ;
+                pg:hasPredicate $predicate ;
+	        ] ;
+        """
+        # NodeShape
+
+
+        graph.add((self.identity, RDF.type, SH.NodeShape))
+
+        # target
+        graph.add((self.identity, SH.target, self.target_id))
+        graph.add((self.target_id, RDF.type, PG.properyShapeByTargetAndPathAndPredicate))
+        graph.add((self.target_id, PG.hasTargetClass, self.target_class))
+        graph.add((self.target_id, PG.hasPath, self.property_path))
+        graph.add((self.target_id, PG.hasPredicate, self.predicate))
+
+        # property
+        """
+        shacl:property [
+            pg:hasIdentifier "e73b7a1d-98e2-47dc-8c24-daa5b600e990" ;
+            shacl:path shacl:maxCount ;
+            shacl:minCount 1 ; # static, property should always be there.
+            shacl:maxInclusive 1 ;
+        ] .
+        """
+        for property in self.properties:
+            graph.add((self.identity, SH.property, property.identity))
+            property.serialize(graph)
 
 class Property:
     constraints = []
+    identity : URIRef
 
     def __init__(self, path : URIRef):
+        self.identity = BNode()
+        self.constraints = []
         self.constraints.append((SH.path, path))
-        self.constraints.append((URIRef("http://example.com/identifier"), uuid.uuid4()))
-        
-        # If the source profile defines a property, the derived profile must too (Always the case???)
-        self.constraints.append((SH.minCount, Literal(1)))
+        self.constraints.append((URIRef("http://example.com/identifier"), Literal(uuid.uuid4())))
 
     def addConstraint(self, predicate : URIRef, object : Node):
         self.constraints.append((predicate, object))
-        pass
+
+    def serialize(self, graph : Graph):
+        for predicate, object in self.constraints:
+            graph.add((self.identity, predicate, object))
+
 
 class ApplicationProfile:
     shape_graph : ShapesGraph
@@ -74,7 +133,7 @@ class ApplicationProfile:
             if node_shape.getTargetClass() in self.node_shape_list:
                 logger.error(f"Multiple NodeShapes apply to the same targetClass <{node_shape.getTargetClass()}>. This is not supported.")
                 exit(1)
-            
+
             property_shapes = self.shape_graph.shapes_from_uris(shape.property_shapes())
             
             for property_shape in property_shapes:
@@ -108,7 +167,7 @@ class Shape:
 
 class NodeShape(Shape):
     target_class : URIRef
-    property_shapes = []
+    property_shapes = {}
     # Factory to hide interals of PySHACL implementation...
     def createFromPySHACLShape(node_shape : Shape ) -> 'NodeShape':
         node_targets = list(node_shape.target_classes())
@@ -124,31 +183,44 @@ class NodeShape(Shape):
     
     def __init__(self, target_class):
         self.target_class = target_class
+        self.property_shapes = {}
 
     def __iter__(self):
-        return iter(self.property_shapes)
+        return iter(self.property_shapes.items())
+
     def __repr__(self):
-        return f"NodeShape(target_class='{self.target_class}', property_shapes={str(self.property_shapes)})"
+        shapes = ', '.join(list(self.property_shapes.keys()))
+        return f"NodeShape(target_class='{self.target_class}', property_shapes='{shapes}')"
 
     def getTargetClass(self):
         return self.target_class
     
     def addPropertyShape(self, property_shape : 'PropertyShape'):
-        self.property_shapes.append(property_shape)
+        # Merge graph... Is this ok? This is unelegant, needs cleaning
+        if property_shape.path in self.property_shapes:
+            # Internal exposure, fix this
+            self.property_shapes[property_shape.path].p_o_list.update(property_shape.p_o_list)
+        else:
+            self.property_shapes[property_shape.path] = property_shape
+
 
 class PropertyShape(Shape):
     path : URIRef
-    graph : Graph
+    p_o_list = {}
 
-    def __init__(self, path, graph):
+    def __init__(self, path : URIRef, p_o_list):
         self.path = path
-        self.graph = graph
+        self.p_o_list = p_o_list
 
     def createFromPySHACLShape(property_shape : Shape ) -> 'PropertyShape':
         p_o_list = property_shape.sg.predicate_objects(property_shape.node)
+        
         # @todo It could be that things are further nested... recurse?
-        return PropertyShape(property_shape.path(), Shape._p_o_toGraph(p_o_list))
+        return PropertyShape(property_shape.path(), set(p_o_list))
+
+    def getGraph(self):
+        return Shape._p_o_toGraph(self.p_o_list)
     
     def __repr__(self):
-        return str(self.path)
+          return str(self.path)
 
