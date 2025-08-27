@@ -1,0 +1,85 @@
+# W3C Shapes Constraint Language (SHACL) Vocabulary
+# Version from 2017-07-20
+
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# @todo Get namespace from OP?
+@prefix pg:   <http://data.europa.eu/semic/ns/profileguard#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+
+pg:
+	a owl:Ontology ;
+	rdfs:label "SEMIC ProfileGuard Vocabulary"@en ;
+	rdfs:comment "This vocabulary defines terms used in PG."@en ;
+	sh:declare [
+		sh:prefix "pg" ;
+		sh:namespace "http://data.europa.eu/semic/ns/profileguard#" ;
+	] ;
+    # @todo Should resolve!
+	sh:suggestedShapesGraph <http://data.europa.eu/semic/ns/profileguard#> .
+
+
+# Shapes vocabulary -----------------------------------------------------------
+
+pg:Shape
+	a rdfs:Class ;
+	rdfs:label "Shape"@en ;
+	rdfs:comment "A shape is a collection of constraints that may be targeted for certain nodes."@en ;
+	rdfs:subClassOf sh:Shape ;
+	rdfs:isDefinedBy pg: .
+
+pg:NodeShape
+	a rdfs:Class ;
+	rdfs:label "Node shape"@en ;
+	rdfs:comment "A node shape is a shape that specifies constraint that need to be met with respect to focus nodes."@en ;
+	rdfs:subClassOf sh:NodeShape ;
+	rdfs:isDefinedBy pg: .
+
+pg:PropertyShape
+	a rdfs:Class ;
+	rdfs:label "Property shape"@en ;
+	rdfs:comment "A property shape is a shape that specifies constraints on the values of a focus node for a given property or path."@en ;
+	rdfs:subClassOf sh:PropertyShape ;
+	rdfs:isDefinedBy pg: .
+
+pg:properyShapeByTargetAndPathAndPredicate
+	a rdfs:Class ;
+	rdfs:subClassOf sh:Shape ;
+	rdfs:label "Constraint component"@en ;
+	rdfs:comment "The class of constraint components."@en ;
+	rdfs:isDefinedBy pg: .
+
+pg:hasTargetClass
+	a rdf:Property ;
+	rdfs:label "hasTargetClass"@en ;
+	rdfs:comment "The taget class."@en ;
+	rdfs:domain sh:properyShapeByTargetAndPathAndPredicate ;
+	rdfs:range rdfs:Class ;
+	rdfs:isDefinedBy pg: .
+
+pg:hasPath
+	a rdf:Property ;
+	rdfs:label "hasPath"@en ;
+	rdfs:comment "The path."@en ;
+	rdfs:domain sh:properyShapeByTargetAndPathAndPredicate ;
+	rdfs:range rdfs:Property ;
+	rdfs:isDefinedBy pg: .
+
+pg:hasPredicate
+	a rdf:Property ;
+	rdfs:label "hasPredicate"@en ;
+	rdfs:comment "The predicate target."@en ;
+	rdfs:domain sh:properyShapeByTargetAndPathAndPredicate ;
+	rdfs:range rdfs:Property ;
+	rdfs:isDefinedBy pg: .
+
+pg:hasIdentifier
+	a rdf:Property ;
+	rdfs:label "hasIdentifier"@en ;
+	rdfs:comment "A unique ID to find back the right PropertyShape in case of missing property errors."@en ;
+	rdfs:domain pg:PropertyShape ;
+	rdfs:range rdfs:Property ;
+	rdfs:isDefinedBy pg: .
