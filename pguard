@@ -2,8 +2,6 @@
 from rdflib import Graph,  URIRef
 from rdflib.term import _is_valid_uri
 
-from pyshacl.rdfutil import clone_graph
-from pyshacl.shapes_graph import ShapesGraph
 from pyshacl.entrypoints import meta_validate
 
 import argparse

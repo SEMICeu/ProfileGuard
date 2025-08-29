@@ -16,6 +16,8 @@ class Rule(RuleBase):
 
         for s, p, o in graph.triples((None,  SH.minCount, None)):
             target = ruleset.getTarget(target_class, propertyshape.path, SH.minCount)
+            # Mark properery as required: different SPARQL function.
+            target.setRequired()
             property = target.addProperty(SH.minCount)
             property.addConstraint(SH.minInclusive, o)
             

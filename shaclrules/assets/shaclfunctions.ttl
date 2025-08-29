@@ -17,25 +17,7 @@ pg:
 		shacl:namespace "http://data.europa.eu/semic/ns/profileguard#" ;
 	] .
 
-pg:nodeShapeByTargetClass
-	a shacl:SPARQLTargetType ;
-	rdfs:subClassOf shacl:Target ;
-	shacl:labelTemplate "All NodeShapes targetting {$target}" ;
-	shacl:parameter [
-		shacl:path pg:hasTargetClass ;
-		shacl:description "The targetClass of the NodeShape." ;
-		shacl:nodeKind shacl:IRI ;
-	] ;
-	shacl:prefixes pg: ;
-	shacl:select """
-		SELECT distinct ?this
-		WHERE {
-			?this a shacl:NodeShape .
-			?this shacl:targetClass $hasTargetClass .
-		}
-		""" .
-
-pg:properyShapeByTargetAndPath
+pg:properyShapeByTargetAndPathAndPredicate
 	a shacl:SPARQLTargetType ;
 	rdfs:subClassOf shacl:Target ;
 	shacl:labelTemplate "All NodeShapes targetting {$target}" ;
@@ -49,19 +31,25 @@ pg:properyShapeByTargetAndPath
 		shacl:description "The propertypath from the NodeShape to the PropertyShape" ;
 		shacl:nodeKind shacl:IRI ;
 	] ;
+    shacl:parameter [
+		shacl:path pg:hasPredicate ;
+		shacl:description "The PropertyShape needs a triple with this predicate" ;
+		shacl:nodeKind shacl:IRI ;
+	] ;
 	shacl:prefixes pg: ;
+
 	shacl:select """
-		SELECT distinct (COALESCE(SAMPLE(?property), <required-property-not-found>) AS ?this)
+		SELECT distinct (?property AS ?this)
 		WHERE {
 			?node a shacl:NodeShape .
 			?node shacl:targetClass $hasTargetClass .
             ?node shacl:property ?property .
             ?property shacl:path $hasPath .
+            ?property $hasPredicate ?obj .
 		}
 		""" .
 
-
-pg:properyShapeByTargetAndPathAndPredicate
+pg:properyShapeByTargetAndPathAndPredicateRequired
 	a shacl:SPARQLTargetType ;
 	rdfs:subClassOf shacl:Target ;
 	shacl:labelTemplate "All NodeShapes targetting {$target}" ;
@@ -83,7 +71,7 @@ pg:properyShapeByTargetAndPathAndPredicate
 	shacl:prefixes pg: ;
     
 	shacl:select """
-		SELECT distinct (COALESCE(SAMPLE(?property), pg:required-property-not-found) AS ?this)
+		SELECT distinct (COALESCE(?property, pg:required-property-not-found) AS ?this)
 		WHERE {
 			?node a shacl:NodeShape .
 			?node shacl:targetClass $hasTargetClass .

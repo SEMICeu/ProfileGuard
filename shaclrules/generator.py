@@ -5,6 +5,7 @@ from pyshacl.rdfutil import clone_graph
 from rdflib import RDF, BNode, Graph, Literal, Node,  URIRef, SH
 from shaclrules._PG import PG
 import uuid
+import hashlib
 
 import logging
 logger = logging.getLogger(__name__)
@@ -29,7 +30,8 @@ class Ruleset:
     
     def serialize(self):
         path = os.path.join(os.path.dirname(__file__), 'assets/shaclfunctions.ttl')
-        graph = Graph().parse(path)
+        graph = Graph(bind_namespaces="rdflib").parse(path)
+        graph.bind("pg", PG)
         for rule_id, target in self.targets.items():
             target.serialize(graph)
         return graph
@@ -41,15 +43,20 @@ class PropertyShapeTarget:
     properties : list['Property'] = []
     identity : URIRef
     target_id : URIRef
+    required : bool
 
     def __init__(self, target_class : URIRef, property_path : URIRef, predicate : URIRef):
         self.target_class = target_class
         self.properties = []
         self.property_path = property_path
         self.predicate = predicate
-        self.identity = BNode()
-        self.target_id = BNode();
         
+        self.target_id = BNode()
+        self.required = False
+
+    def setRequired(self, required = True):
+        self.required = required
+
     def addProperty(self, path : URIRef):
         property = Property(path)
 
@@ -67,6 +74,9 @@ class PropertyShapeTarget:
         return property
 
     def serialize(self, graph : Graph):
+        seed = str(self.target_class) + str(self.property_path) + str(self.predicate)
+        h = hashlib.shake_256(seed.encode())
+        identity = URIRef(f"http://data.europa.eu/semic/ns/profileguard#{h.hexdigest(20)}")
         """
         [] a shacl:NodeShape ;
             shacl:target [
@@ -79,11 +89,14 @@ class PropertyShapeTarget:
         # NodeShape
 
 
-        graph.add((self.identity, RDF.type, SH.NodeShape))
+        graph.add((identity, RDF.type, SH.NodeShape))
 
         # target
-        graph.add((self.identity, SH.target, self.target_id))
-        graph.add((self.target_id, RDF.type, PG.properyShapeByTargetAndPathAndPredicate))
+        graph.add((identity, SH.target, self.target_id))
+        if self.required:
+            graph.add((self.target_id, RDF.type, PG.properyShapeByTargetAndPathAndPredicateRequired))
+        else:
+            graph.add((self.target_id, RDF.type, PG.properyShapeByTargetAndPathAndPredicate))
         graph.add((self.target_id, PG.hasTargetClass, self.target_class))
         graph.add((self.target_id, PG.hasPath, self.property_path))
         graph.add((self.target_id, PG.hasPredicate, self.predicate))
@@ -98,7 +111,7 @@ class PropertyShapeTarget:
         ] .
         """
         for property in self.properties:
-            graph.add((self.identity, SH.property, property.identity))
+            graph.add((identity, SH.property, property.identity))
             property.serialize(graph)
 
 class Property:
@@ -207,10 +220,16 @@ class NodeShape(Shape):
 class PropertyShape(Shape):
     path : URIRef
     p_o_list = {}
+    required = False
 
     def __init__(self, path : URIRef, p_o_list):
         self.path = path
         self.p_o_list = p_o_list
+
+        # Mark property as required
+        for p, o in self.p_o_list:
+            if p == SH.minCount:
+                self.required = True
 
     def createFromPySHACLShape(property_shape : Shape ) -> 'PropertyShape':
         p_o_list = property_shape.sg.predicate_objects(property_shape.node)

@@ -52,6 +52,13 @@ pg:properyShapeByTargetAndPathAndPredicate
 	rdfs:comment "The class of constraint components."@en ;
 	rdfs:isDefinedBy pg: .
 
+pg:properyShapeByTargetAndPathAndPredicateRequired
+	a rdfs:Class ;
+	rdfs:subClassOf sh:Shape ;
+	rdfs:label "Constraint component"@en ;
+	rdfs:comment "The class of constraint components."@en ;
+	rdfs:isDefinedBy pg: .
+
 pg:hasTargetClass
 	a rdf:Property ;
 	rdfs:label "hasTargetClass"@en ;
