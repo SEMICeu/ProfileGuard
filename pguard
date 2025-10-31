@@ -19,8 +19,9 @@ from shaclrules.registry import PluginRegistry
 plugin_registry = PluginRegistry(plugins_package='plugins')
 plugin_registry.load_plugins()
 
-# ruleset serializer
-from shaclrules.generator import Ruleset, ApplicationProfile, NodeShape, PropertyShape
+from shaclrules.sourcemodel import SourceModel
+from shaclrules.targetmodel import TargetModel
+
 
 def main():
      # Load plugins dynamically from the plugins package
@@ -31,6 +32,7 @@ def main():
 
     parser.add_argument('ap_shapes', metavar='ap-shapes', help='The SHACL shapes of the application profile', type=validGraphFromFile)
     parser.add_argument('--skip-check', help='Skips checking conformance of the AP to the SHACL specification.', action="store_true")
+    parser.add_argument('--self-check', help='Checks conformance of the generated shapes with the SHACL specification.', action="store_true")
     parser.add_argument('--target-class', help='Limits generation to specific target classes. Argument can be repeated.', type=targetUris, action='append')
     parser.add_argument('--list-targets', help='Outputs the target classes validated by the application profile', action="store_true")
     parser.add_argument('--plugin', help='Limits generation to specific plugins. Argument can be repeated.', type=validPlugin, action='append')
@@ -42,7 +44,7 @@ def main():
 
     set_log_level_to_verbosity(logger, args.verbose)
 
-    application_profile = ApplicationProfile(args.ap_shapes)
+    application_profile = SourceModel(args.ap_shapes)
 
     # --list-plugins
     if args.list_plugins:
@@ -64,26 +66,34 @@ def main():
 
     # --skip-validation not set, validate the model
     if not args.skip_check:
-        meta_report = meta_validate(args.ap_shapes)
+        application_profile.validate_input()
+    
+
+    # Process
+    targetModel = TargetModel()
+
+    for class_target, node_shape in application_profile:
+        # Apply every plugin to every node shape in the source model
+        for plugin_name, plugin in plugin_registry:
+            plugin.nodeShapeRules(targetModel, class_target, node_shape)
+
+        # Apply every plugin to every property shape in the source model
+        for path, property_shape in node_shape:
+            for plugin_name, plugin in plugin_registry:
+                plugin.propertyShapeRules(targetModel, class_target, node_shape, property_shape)
+
+    graph = targetModel.serialize()
+
+    # --self-check is set, validate the generated model
+    if args.self_check:
+        meta_report = meta_validate(graph)
         conforms, results_graph, results_text = meta_report
         if not conforms:
             logger.info("The provided SHACL model contains errors, validations rules can't be generated.")
             logger.error(results_text)
             exit(1)
-    
+        logger.debug("The generated model syntactically conforms to the SHACL spec.")
 
-    # Process
-    ruleset = Ruleset()
-
-    for class_target, node_shape in application_profile:
-        for plugin_name, plugin in plugin_registry:
-            plugin.nodeShapeRules(ruleset, class_target, node_shape)
-
-        for path, property_shape in node_shape:
-            for plugin_name, plugin in plugin_registry:
-                plugin.propertyShapeRules(ruleset, class_target, node_shape, property_shape)
-
-    graph = ruleset.serialize()
     if args.output:
         print(graph.serialize(format='turtle', destination=args.output))
     else:

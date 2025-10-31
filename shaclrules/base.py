@@ -1,11 +1,17 @@
-from shaclrules.generator import NodeShape, PropertyShape
+from rdflib import URIRef
+from shaclrules.sourcemodel import SourceNodeShape, SourcePropertyShape
+from shaclrules.targetmodel import TargetModel
+
 class RuleBase:
         
-    def weight():
+    def weight(self):
         return 0
 
-    def nodeShapeRules(self, ruleset, target, nodeshape : NodeShape):
+    def applies(self):
+        return True
+
+    def nodeShapeRules(self, targetModel : TargetModel, target, nodeshape : SourceNodeShape):
         pass
 
-    def propertyShapeRules(self, ruleset, target, nodeshape, propertyshape : PropertyShape):
+    def propertyShapeRules(self, targetModel : TargetModel, target_class: URIRef, nodeshape : SourceNodeShape, propertyshape : SourcePropertyShape):
         pass

@@ -2,6 +2,7 @@ import pkgutil
 import importlib
 import shaclrules.plugins
 from shaclrules.base import RuleBase
+from typing import Iterator
 
 
 class PluginRegistry:
@@ -9,7 +10,7 @@ class PluginRegistry:
         self.plugins_package = plugins_package
         self.rules = {}
 
-    def __iter__(self) -> tuple[str, RuleBase]:
+    def __iter__(self) -> Iterator[tuple[str, RuleBase]]:
         return iter(self.rules)
 
     def iter_namespace(self, ns_pkg):

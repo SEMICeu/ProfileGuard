@@ -2,17 +2,19 @@ from shaclrules.base import RuleBase
 
 from rdflib import RDF, URIRef, SH
 
-from shaclrules.generator import Ruleset
+from shaclrules.targetmodel import TargetModel
+from shaclrules.sourcemodel import SourceNodeShape, SourcePropertyShape
 
 class Rule(RuleBase):
 
-    def propertyShapeRules(self, ruleset : Ruleset, target_class: URIRef, nodeshape, propertyshape):
+    def propertyShapeRules(self, ruleset : TargetModel, target_class: URIRef, nodeshape : SourceNodeShape, propertyshape : SourcePropertyShape):
         graph = propertyshape.getGraph()
 
         for s, p, o in graph.triples((None,  SH.maxCount, None)):
             target = ruleset.getTarget(target_class, propertyshape.path, SH.maxCount)
             property = target.addProperty(SH.maxCount)
             property.addConstraint(SH.maxInclusive, o)
+            ruleset.setTarget(target_class, propertyshape.path, SH.maxCount, target)
 
         for s, p, o in graph.triples((None,  SH.minCount, None)):
             target = ruleset.getTarget(target_class, propertyshape.path, SH.minCount)
