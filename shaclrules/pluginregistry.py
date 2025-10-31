@@ -7,8 +7,11 @@ from typing import Iterator
 class PluginRegistry:
     def __init__(self, plugins_package):
         self.plugins_package = plugins_package
-        self.rules = {}
-
+        self.rules = {
+            (name.rpartition('.')[2], self.rule_class(name)())
+            for finder, name, ispkg
+            in self.iter_namespace(shaclrules.plugins)
+        }
     def __iter__(self) -> Iterator[tuple[str, RuleBase]]:
         return iter(self.rules)
 
@@ -22,12 +25,6 @@ class PluginRegistry:
     def plugin_exists(self, plugin_name):
         return plugin_name in self.rules.keys()
 
-    def load_plugins(self):
-        self.rules = {
-            (name.rpartition('.')[2], self.rule_class(name)())
-            for finder, name, ispkg
-            in self.iter_namespace(shaclrules.plugins)
-        }
     def rule_class(self, plugin):
         mod = __import__(plugin, fromlist=['rule'])
         mod_file = getattr(mod, 'rule')

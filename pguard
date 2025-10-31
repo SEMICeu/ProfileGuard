@@ -3,6 +3,7 @@ from rdflib import Graph,  URIRef
 from rdflib.term import _is_valid_uri
 
 from pyshacl.entrypoints import meta_validate
+from shaclrules.pluginregistry import PluginRegistry
 
 import argparse
 
@@ -14,14 +15,13 @@ formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(messag
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 
-# plugins
-from shaclrules.pluginregistry import PluginRegistry
-plugin_registry = PluginRegistry(plugins_package='plugins')
-plugin_registry.load_plugins()
 
-from shaclrules.sourcemodel import SourceModel
+
+#from shaclrules.sourcemodel import SourceModel
 from shaclrules.targetmodel import TargetModel
+from shaclrules.profileguard import ProfileGuard
 
+plugin_registry = PluginRegistry(plugins_package='plugins')
 
 def main():
      # Load plugins dynamically from the plugins package
@@ -44,45 +44,36 @@ def main():
 
     set_log_level_to_verbosity(logger, args.verbose)
 
-    application_profile = SourceModel(args.ap_shapes)
+    profile_guard = ProfileGuard(args.ap_shapes, plugin_registry)
+
 
     # --list-plugins
     if args.list_plugins:
         logger.info(f"Plugins defined:")
-        for plugin_name, plugin in plugin_registry:
+        for plugin_name, plugin in profile_guard.plugin_registry:
             print(plugin_name)
         exit(1)
 
     # --list-targets
     if args.list_targets:
         logger.info(f"Classes validated by the provided application profile:")
-        for target, shape in application_profile:
+        for target, shape in profile_guard.source_model:
             print(target)
         exit(1)
 
     # --target-class is defined, limit targets
     if args.target_class != None:
-        application_profile.filterTargets(args.target_class)
+        profile_guard.source_model.filterTargets(args.target_class)
 
     # --skip-validation not set, validate the model
     if not args.skip_check:
-        application_profile.validate_input()
+        profile_guard.source_model.validate_input()
     
 
     # Process
-    targetModel = TargetModel()
+    profile_guard.process()
 
-    for class_target, node_shape in application_profile:
-        # Apply every plugin to every node shape in the source model
-        for plugin_name, plugin in plugin_registry:
-            plugin.nodeShapeRules(targetModel, class_target, node_shape)
-
-        # Apply every plugin to every property shape in the source model
-        for path, property_shape in node_shape:
-            for plugin_name, plugin in plugin_registry:
-                plugin.propertyShapeRules(targetModel, class_target, node_shape, property_shape)
-
-    graph = targetModel.serialize()
+    graph = profile_guard.target_model.serialize()
 
     # --self-check is set, validate the generated model
     if args.self_check:
