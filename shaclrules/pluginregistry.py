@@ -1,7 +1,6 @@
 import pkgutil
-import importlib
 import shaclrules.plugins
-from shaclrules.base import RuleBase
+from shaclrules.rulebase import RuleBase
 from typing import Iterator
 
 

@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 class TargetModel:
     targets = {}
     _is_serialized = False
-    _serialized_graph : Graph | None
+    _serialized_graph : Graph
 
     #def __iter__(self):
     #    return iter(self.targets)
@@ -40,7 +40,7 @@ class TargetModel:
         rule = (target_class, property_path, predicate)
         self.targets[rule] = target
     
-    def serialize(self):
+    def serialize(self) -> Graph:
         if self._is_serialized:
             return self._serialized_graph
         self._is_serialized = True

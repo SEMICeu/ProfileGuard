@@ -15,7 +15,7 @@ handler.setFormatter(formatter)
 logger.addHandler(handler)
 
 # plugins
-from shaclrules.registry import PluginRegistry
+from shaclrules.pluginregistry import PluginRegistry
 plugin_registry = PluginRegistry(plugins_package='plugins')
 plugin_registry.load_plugins()
 
