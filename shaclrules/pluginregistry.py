@@ -3,19 +3,22 @@ import shaclrules.plugins
 from shaclrules.rulebase import RuleBase
 from typing import Iterator
 
+import pprint
 
-class PluginRegistry:
-    def __init__(self, plugins_package):
-        self.plugins_package = plugins_package
-        self.rules = {
-            (name.rpartition('.')[2], self.rule_class(name)())
-            for finder, name, ispkg
-            in self.iter_namespace(shaclrules.plugins)
-        }
+class PluginRegistryBase():
     def __iter__(self) -> Iterator[tuple[str, RuleBase]]:
         return iter(self.rules)
 
-    def iter_namespace(self, ns_pkg):
+class PluginRegistry(PluginRegistryBase):
+    def __init__(self, plugins_package):
+        self.plugins_package = plugins_package
+        self.rules = {
+            (name.rpartition('.')[2], self._rule_class(name)())
+            for finder, name, ispkg
+            in self._iter_namespace(shaclrules.plugins)
+        }    
+
+    def _iter_namespace(self, ns_pkg):
     # Specifying the second argument (prefix) to iter_modules makes the
     # returned name an absolute name instead of a relative one. This allows
     # import_module to work without having to do additional modification to
@@ -25,7 +28,7 @@ class PluginRegistry:
     def plugin_exists(self, plugin_name):
         return plugin_name in self.rules.keys()
 
-    def rule_class(self, plugin):
+    def _rule_class(self, plugin):
         mod = __import__(plugin, fromlist=['rule'])
         mod_file = getattr(mod, 'rule')
         return getattr(mod_file, 'Rule')
@@ -38,3 +41,11 @@ class PluginRegistry:
             #pprint.pprint(dir(inst))
             #pprint.pprint(inst)
             
+
+class MockPluginRegistry(PluginRegistryBase):
+
+    def __init__(self, class_ref) -> None:
+        self.rules = {
+            ('pluginUnderTest', class_ref())
+        }
+        
