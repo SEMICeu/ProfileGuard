@@ -4,7 +4,7 @@
 @prefix prov: <http://www.w3.org/ns/prov#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@prefix shacl: <http://www.w3.org/ns/shacl#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
@@ -12,71 +12,71 @@
 @prefix pg: <http://data.europa.eu/semic/ns/profileguard#> .
 
 pg:
-	shacl:declare [
-		shacl:prefix "pg" ;
-		shacl:namespace "http://data.europa.eu/semic/ns/profileguard#" ;
+	sh:declare [
+		sh:prefix "pg" ;
+		sh:namespace "http://data.europa.eu/semic/ns/profileguard#" ;
 	] .
 
 pg:properyShapeByTargetAndPathAndPredicate
-	a shacl:SPARQLTargetType ;
-	rdfs:subClassOf shacl:Target ;
-	shacl:labelTemplate "All NodeShapes targetting {$target}" ;
-	shacl:parameter [
-		shacl:path pg:hasTargetClass ;
-		shacl:description "The targetClass of the NodeShape." ;
-		shacl:nodeKind shacl:IRI ;
+	a sh:SPARQLTargetType ;
+	rdfs:subClassOf sh:Target ;
+	sh:labelTemplate "All NodeShapes targetting {$target}" ;
+	sh:parameter [
+		sh:path pg:hasTargetClass ;
+		sh:description "The targetClass of the NodeShape." ;
+		sh:nodeKind sh:IRI ;
 	] ;
-    shacl:parameter [
-		shacl:path pg:hasPath ;
-		shacl:description "The propertypath from the NodeShape to the PropertyShape" ;
-		shacl:nodeKind shacl:IRI ;
+    sh:parameter [
+		sh:path pg:hasPath ;
+		sh:description "The propertypath from the NodeShape to the PropertyShape" ;
+		sh:nodeKind sh:IRI ;
 	] ;
-    shacl:parameter [
-		shacl:path pg:hasPredicate ;
-		shacl:description "The PropertyShape needs a triple with this predicate" ;
-		shacl:nodeKind shacl:IRI ;
+    sh:parameter [
+		sh:path pg:hasPredicate ;
+		sh:description "The PropertyShape needs a triple with this predicate" ;
+		sh:nodeKind sh:IRI ;
 	] ;
-	shacl:prefixes pg: ;
+	sh:prefixes pg: ;
 
-	shacl:select """
+	sh:select """
 		SELECT distinct (?property AS ?this)
 		WHERE {
-			?node a shacl:NodeShape .
-			?node shacl:targetClass $hasTargetClass .
-            ?node shacl:property ?property .
-            ?property shacl:path $hasPath .
+			?node a sh:NodeShape .
+			?node sh:targetClass $hasTargetClass .
+            ?node sh:property ?property .
+            ?property sh:path $hasPath .
             ?property $hasPredicate ?obj .
 		}
 		""" .
 
 pg:properyShapeByTargetAndPathAndPredicateRequired
-	a shacl:SPARQLTargetType ;
-	rdfs:subClassOf shacl:Target ;
-	shacl:labelTemplate "All NodeShapes targetting {$target}" ;
-	shacl:parameter [
-		shacl:path pg:hasTargetClass ;
-		shacl:description "The targetClass of the NodeShape." ;
-		shacl:nodeKind shacl:IRI ;
+	a sh:SPARQLTargetType ;
+	rdfs:subClassOf sh:Target ;
+	sh:labelTemplate "All NodeShapes targetting {$target}" ;
+	sh:parameter [
+		sh:path pg:hasTargetClass ;
+		sh:description "The targetClass of the NodeShape." ;
+		sh:nodeKind sh:IRI ;
 	] ;
-    shacl:parameter [
-		shacl:path pg:hasPath ;
-		shacl:description "The propertypath from the NodeShape to the PropertyShape" ;
-		shacl:nodeKind shacl:IRI ;
+    sh:parameter [
+		sh:path pg:hasPath ;
+		sh:description "The propertypath from the NodeShape to the PropertyShape" ;
+		sh:nodeKind sh:IRI ;
 	] ;
-    shacl:parameter [
-		shacl:path pg:hasPredicate ;
-		shacl:description "The PropertyShape needs a triple with this predicate" ;
-		shacl:nodeKind shacl:IRI ;
+    sh:parameter [
+		sh:path pg:hasPredicate ;
+		sh:description "The PropertyShape needs a triple with this predicate" ;
+		sh:nodeKind sh:IRI ;
 	] ;
-	shacl:prefixes pg: ;
+	sh:prefixes pg: ;
     
-	shacl:select """
+	sh:select """
 		SELECT distinct (COALESCE(?property, pg:required-property-not-found) AS ?this)
 		WHERE {
-			?node a shacl:NodeShape .
-			?node shacl:targetClass $hasTargetClass .
-            ?node shacl:property ?property .
-            ?property shacl:path $hasPath .
+			?node a sh:NodeShape .
+			?node sh:targetClass $hasTargetClass .
+            ?node sh:property ?property .
+            ?property sh:path $hasPath .
             ?property $hasPredicate ?obj .
 		}
 		""" .
