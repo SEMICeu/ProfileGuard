@@ -18,4 +18,3 @@
 	    sh:name "beginning"@en ;
 	    sh:path time:hasBeginning
     ] .
-

@@ -1,5 +1,4 @@
-import os
-from pyshacl import ShapesGraph
+from pyshacl.shapes_graph import ShapesGraph
 from pyshacl import Shape as PyShaclShape
 from pyshacl.rdfutil.clone import clone_graph
 from pyshacl.entrypoints import meta_validate

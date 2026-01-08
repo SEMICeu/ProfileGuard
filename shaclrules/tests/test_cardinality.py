@@ -1,28 +1,14 @@
-
-from pprint import pprint
-
-
-from shaclrules.tests.testbase import PluginTest
-
+from shaclrules.tests.testbase import PluginTest, ValidationResult
 
 # Test specific import
 from shaclrules.plugins.cardinality.rule import Rule
-
-
  
 def test_cardinality():
     
     with PluginTest(Rule, "cardinality_source_ap", "cardinality_target_ap") as test:
         test.run()
-        print(test._target_model.serialize(format="text/turtle"))
-        assert test.conforms() == True
         
-    
-  
+        assert not test.conforms()
 
-def inputModel():
-    return """
-
-
-
-"""
+        result : ValidationResult = next(iter(test.report))
+        assert "Value is not <= Literal(\"1\", datatype=xsd:integer)" in result.resultMessage

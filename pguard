@@ -17,8 +17,6 @@ logger.addHandler(handler)
 
 
 
-#from shaclrules.sourcemodel import SourceModel
-from shaclrules.targetmodel import TargetModel
 from shaclrules.profileguard import ProfileGuard
 
 plugin_registry = PluginRegistry(plugins_package='plugins')
