@@ -3,6 +3,7 @@ from rdflib import Graph,  URIRef
 from rdflib.term import _is_valid_uri
 
 from pyshacl.entrypoints import meta_validate
+from shaclrules.pluginregistry import PluginRegistry
 
 import argparse
 
@@ -14,13 +15,11 @@ formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(messag
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 
-# plugins
-from shaclrules.registry import PluginRegistry
-plugin_registry = PluginRegistry(plugins_package='plugins')
-plugin_registry.load_plugins()
 
-# ruleset serializer
-from shaclrules.generator import Ruleset, ApplicationProfile, NodeShape, PropertyShape
+
+from shaclrules.profileguard import ProfileGuard
+
+plugin_registry = PluginRegistry(plugins_package='plugins')
 
 def main():
      # Load plugins dynamically from the plugins package
@@ -31,6 +30,7 @@ def main():
 
     parser.add_argument('ap_shapes', metavar='ap-shapes', help='The SHACL shapes of the application profile', type=validGraphFromFile)
     parser.add_argument('--skip-check', help='Skips checking conformance of the AP to the SHACL specification.', action="store_true")
+    parser.add_argument('--self-check', help='Checks conformance of the generated shapes with the SHACL specification.', action="store_true")
     parser.add_argument('--target-class', help='Limits generation to specific target classes. Argument can be repeated.', type=targetUris, action='append')
     parser.add_argument('--list-targets', help='Outputs the target classes validated by the application profile', action="store_true")
     parser.add_argument('--plugin', help='Limits generation to specific plugins. Argument can be repeated.', type=validPlugin, action='append')
@@ -42,48 +42,47 @@ def main():
 
     set_log_level_to_verbosity(logger, args.verbose)
 
-    application_profile = ApplicationProfile(args.ap_shapes)
+    profile_guard = ProfileGuard(args.ap_shapes, plugin_registry)
+
 
     # --list-plugins
     if args.list_plugins:
         logger.info(f"Plugins defined:")
-        for plugin_name, plugin in plugin_registry:
+        for plugin_name, plugin in profile_guard.plugin_registry:
             print(plugin_name)
         exit(1)
 
     # --list-targets
     if args.list_targets:
         logger.info(f"Classes validated by the provided application profile:")
-        for target, shape in application_profile:
+        for target, shape in profile_guard.source_model:
             print(target)
         exit(1)
 
     # --target-class is defined, limit targets
     if args.target_class != None:
-        application_profile.filterTargets(args.target_class)
+        profile_guard.source_model.filterTargets(args.target_class)
 
     # --skip-validation not set, validate the model
     if not args.skip_check:
-        meta_report = meta_validate(args.ap_shapes)
+        profile_guard.source_model.validate_input()
+    
+
+    # Process
+    profile_guard.process()
+
+    graph = profile_guard.target_model.serialize()
+
+    # --self-check is set, validate the generated model
+    if args.self_check:
+        meta_report = meta_validate(graph)
         conforms, results_graph, results_text = meta_report
         if not conforms:
             logger.info("The provided SHACL model contains errors, validations rules can't be generated.")
             logger.error(results_text)
             exit(1)
-    
+        logger.debug("The generated model syntactically conforms to the SHACL spec.")
 
-    # Process
-    ruleset = Ruleset()
-
-    for class_target, node_shape in application_profile:
-        for plugin_name, plugin in plugin_registry:
-            plugin.nodeShapeRules(ruleset, class_target, node_shape)
-
-        for path, property_shape in node_shape:
-            for plugin_name, plugin in plugin_registry:
-                plugin.propertyShapeRules(ruleset, class_target, node_shape, property_shape)
-
-    graph = ruleset.serialize()
     if args.output:
         print(graph.serialize(format='turtle', destination=args.output))
     else:
