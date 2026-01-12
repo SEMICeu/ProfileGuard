@@ -7,9 +7,10 @@ from queue import Queue
 from shaclrules.profileguard import ProfileGuard
 
 class ValidationReport:
-    results = []
     def __init__(self, validation_graph : Graph, conforms : bool ):
         self.conforms = conforms
+        self.validation_graph = validation_graph
+        self.results = []
         results = validation_graph.query("""
         SELECT ?result
         WHERE {
@@ -32,6 +33,9 @@ class ValidationReport:
 
     def __iter__(self):
         return iter(self.results)
+    
+    def graphForPrint(self):
+        return self.validation_graph.serialize(format='turtle')
 
 class ValidationResult:
     resultMessage : str

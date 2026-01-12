@@ -11,11 +11,12 @@ import logging
 logger = logging.getLogger(__name__)
 
 class SourceModel:
-    _raw_soure_graph : Graph
-    source_graph : ShapesGraph
-    node_shape_list = {}
+    #_raw_soure_graph : Graph
+    #source_graph : ShapesGraph
+    #node_shape_list = {}
 
     def __init__(self, shape_graph : Graph):
+        self.node_shape_list = {}
         self._raw_soure_graph = shape_graph
         self.source_graph = ShapesGraph(clone_graph(shape_graph))
         for shape in list(self.source_graph.shapes):
@@ -67,8 +68,8 @@ class Shape:
         return graph
 
 class SourceNodeShape(Shape):
-    target_class : URIRef
-    property_shapes = {}
+    #target_class : URIRef
+    #property_shapes = {}
 
     # Factory to hide interals of PySHACL implementation...
     @classmethod
@@ -108,9 +109,9 @@ class SourceNodeShape(Shape):
 
 
 class SourcePropertyShape(Shape):
-    path : URIRef
-    p_o_list = {}
-    required = False
+    #path : URIRef
+    #p_o_list = {}
+    #required = False
 
     def __init__(self, path : URIRef | BNode | None, p_o_list):
         if not isinstance(path, URIRef):

@@ -68,6 +68,7 @@ class TargetPropertyShape:
         self.required = False
 
     def setRequired(self, required = True):
+        print(f"Setting rea to {required}")
         self.required = required
 
     def addProperty(self, path : URIRef):
@@ -107,6 +108,7 @@ class TargetPropertyShape:
         # target
         graph.add((identity, SH.target, self.target_id))
         if self.required:
+            print(f"req: {identity}" )
             graph.add((self.target_id, RDF.type, PG.properyShapeByTargetAndPathAndPredicateRequired))
         else:
             graph.add((self.target_id, RDF.type, PG.properyShapeByTargetAndPathAndPredicate))
