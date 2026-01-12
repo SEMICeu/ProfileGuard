@@ -11,10 +11,6 @@ import logging
 logger = logging.getLogger(__name__)
 
 class SourceModel:
-    #_raw_soure_graph : Graph
-    #source_graph : ShapesGraph
-    #node_shape_list = {}
-
     def __init__(self, shape_graph : Graph):
         self.node_shape_list = {}
         self._raw_soure_graph = shape_graph
@@ -68,9 +64,6 @@ class Shape:
         return graph
 
 class SourceNodeShape(Shape):
-    #target_class : URIRef
-    #property_shapes = {}
-
     # Factory to hide interals of PySHACL implementation...
     @classmethod
     def createFromPySHACLShape(cls, node_shape : PyShaclShape ) -> 'SourceNodeShape':
@@ -109,10 +102,6 @@ class SourceNodeShape(Shape):
 
 
 class SourcePropertyShape(Shape):
-    #path : URIRef
-    #p_o_list = {}
-    #required = False
-
     def __init__(self, path : URIRef | BNode | None, p_o_list):
         if not isinstance(path, URIRef):
             raise Exception(f"Path should be of type URI, {type(path)} given.")

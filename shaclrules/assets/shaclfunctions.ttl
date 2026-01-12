@@ -71,12 +71,14 @@ pg:properyShapeByTargetAndPathAndPredicateRequired
 	sh:prefixes pg: ;
     
 	sh:select """
-		SELECT distinct (COALESCE(?property, pg:required-property-not-found) AS ?this)
+		SELECT distinct (COALESCE(?property, pg:requiredpropertynotfound) AS ?this)
 		WHERE {
 			?node a sh:NodeShape .
 			?node sh:targetClass $hasTargetClass .
-            ?node sh:property ?property .
-            ?property sh:path $hasPath .
-            ?property $hasPredicate ?obj .
+			OPTIONAL {
+                ?node sh:property ?property .
+                ?property sh:path $hasPath .
+                ?property $hasPredicate ?obj .
+			}
 		}
 		""" .

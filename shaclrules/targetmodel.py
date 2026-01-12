@@ -15,12 +15,9 @@ logger = logging.getLogger(__name__)
   Holds the validation model.
 """
 class TargetModel:
-    targets = {}
-    _is_serialized = False
-    _serialized_graph : Graph
-
-    #def __iter__(self):
-    #    return iter(self.targets)
+    def __init__(self) -> None:
+        self.targets = {}
+        self._is_serialized = False
 
     def getTarget(self, target_class : URIRef, property_path : URIRef, predicate : URIRef) -> 'TargetPropertyShape':
         if not isinstance(target_class, URIRef):
@@ -50,14 +47,6 @@ class TargetModel:
         return self._serialized_graph
 
 class TargetPropertyShape:
-    target_class : URIRef
-    property_path : URIRef
-    predicate : URIRef
-    properties : list['Property'] = []
-    identity : URIRef
-    target_id : IdentifiedNode
-    required : bool
-
     def __init__(self, target_class : URIRef, property_path : URIRef, predicate : URIRef):
         self.target_class = target_class
         self.properties = []
@@ -68,7 +57,6 @@ class TargetPropertyShape:
         self.required = False
 
     def setRequired(self, required = True):
-        print(f"Setting rea to {required}")
         self.required = required
 
     def addProperty(self, path : URIRef):
@@ -108,7 +96,6 @@ class TargetPropertyShape:
         # target
         graph.add((identity, SH.target, self.target_id))
         if self.required:
-            print(f"req: {identity}" )
             graph.add((self.target_id, RDF.type, PG.properyShapeByTargetAndPathAndPredicateRequired))
         else:
             graph.add((self.target_id, RDF.type, PG.properyShapeByTargetAndPathAndPredicate))
@@ -130,9 +117,6 @@ class TargetPropertyShape:
             property.serialize(graph)
 
 class Property:
-    constraints = []
-    identity : IdentifiedNode
-
     def __init__(self, path : URIRef):
         self.identity = BNode()
         self.constraints = []

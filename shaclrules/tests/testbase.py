@@ -33,29 +33,24 @@ class ValidationReport:
 
     def __iter__(self):
         return iter(self.results)
-    
+
     def graphForPrint(self):
         return self.validation_graph.serialize(format='turtle')
 
 class ValidationResult:
-    resultMessage : str
     def __init__(self, report_id : BNode, validation_result : Graph):
         for s, p, o in validation_result.triples((report_id, None, None)):
             match p:
                 case SH.focusNode:
                     self.focusNode = o
                 case SH.resultMessage:
-                    self.resultMessage = o
+                    self.resultMessage : str = str(o)
                 case SH.resultPath:
                     self.resultPath = o
     def __repr__(self):
         return f"ValidationResult(fn:{self.focusNode}, rp:{self.resultPath}, msg:{self.resultMessage})"
 
 class PluginTest:
-    _profileguard : ProfileGuard
-    _target_model : Graph
-    report : ValidationReport
-
     def __init__(self, plugin, source_profile, derived_profile=None) -> None:
         ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -70,19 +65,31 @@ class PluginTest:
         self._target_model = self._profileguard.target_model.serialize()
         if self._derived_profile:
             self._conformity_checked = True
-            conforms, validation_graph, report_text = validate(
+            conforms, self._validation_graph, report_text = validate(
                 data_graph = self._derived_profile,
                 shacl_graph = self._target_model,
                 advanced = True # Allow execution of SPARQL functions
             )
-            self.report = ValidationReport(validation_graph, conforms)
+            if not isinstance(self._validation_graph, Graph):
+                raise Exception("Error: Could not validate.")
+            self.report = ValidationReport(self._validation_graph, conforms)
 
         return self
+
+    def debugSave(self):
+        self._derived_profile.serialize(format="turtle", destination="test_data.ttl")
+        self._target_model.serialize(format="turtle", destination="test_shapes.ttl")
+        if isinstance(self._validation_graph, Graph):
+            self._validation_graph.serialize(format="turtle", destination="test_validation_report.ttl")
+        print("Run: pyshacl -d -a -s test_shapes.ttl test_data.ttl")
 
     def conforms(self):
         if not self.report:
             raise Exception("Conformity not (yet) checked.")
         return self.report.conforms
+
+    def getTargetModel(self):
+        return self._target_model.serialize(format="turtle")
 
     def __enter__(self):
         return self

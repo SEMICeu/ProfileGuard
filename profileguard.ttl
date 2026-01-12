@@ -90,3 +90,11 @@ pg:hasIdentifier
 	rdfs:domain pg:PropertyShape ;
 	rdfs:range rdfs:Property ;
 	rdfs:isDefinedBy pg: .
+
+pg:requiredpropertynotfound
+	a rdf:Property ;
+	rdfs:label "Required property not found"@en ;
+	rdfs:comment "Indicated a mandatory property is missing in the derived AP."@en ;
+	rdfs:domain pg:PropertyShape ;
+	rdfs:range rdfs:Property ;
+	rdfs:isDefinedBy pg: .

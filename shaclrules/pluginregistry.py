@@ -3,8 +3,6 @@ import shaclrules.plugins
 from shaclrules.rulebase import RuleBase
 from typing import Iterator
 
-import pprint
-
 class PluginRegistryBase():
     def __iter__(self) -> Iterator[tuple[str, RuleBase]]:
         return iter(self.rules)
