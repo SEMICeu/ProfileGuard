@@ -1,3 +1,6 @@
+test: install-requirements
+	pytest -s
+
 validate-geodcat: dcat-ap-rules.ttl
 	pyshacl  -s dcat-ap-rules.ttl -m -a  -f human geodcat-ap-SHACL.ttl
 
