@@ -3,9 +3,14 @@ from shaclrules.targetmodel import TargetModel
 # plugins
 from shaclrules.pluginregistry import PluginRegistryBase
 
+
 class ProfileGuard:
-    def __init__(self, sourceModel, pluginRegistry : PluginRegistryBase) -> None:
-        
+    def __init__(
+            self,
+            sourceModel,
+            pluginRegistry: PluginRegistryBase
+            ) -> None:
+
         self.source_model = SourceModel(sourceModel)
         self.target_model = TargetModel()
 
@@ -16,9 +21,17 @@ class ProfileGuard:
         for class_target, node_shape in self.source_model:
             # Apply every plugin to every node shape in the source model
             for plugin_name, plugin in self.plugin_registry:
-                plugin.nodeShapeRules(self.target_model, class_target, node_shape)
+                plugin.nodeShapeRules(
+                    self.target_model,
+                    class_target,
+                    node_shape
+                    )
 
             # Apply every plugin to every property shape in the source model
             for path, property_shape in node_shape:
                 for plugin_name, plugin in self.plugin_registry:
-                    plugin.propertyShapeRules(self.target_model, class_target, node_shape, property_shape)
+                    plugin.propertyShapeRules(
+                        self.target_model,
+                        class_target,
+                        node_shape,
+                        property_shape)
