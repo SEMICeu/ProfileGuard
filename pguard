@@ -4,6 +4,7 @@ from rdflib.term import _is_valid_uri
 
 from pyshacl.entrypoints import meta_validate
 from shaclrules.pluginregistry import PluginRegistry
+from shaclrules.profileguard import ProfileGuard
 
 import argparse
 
@@ -15,14 +16,11 @@ formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(messag
 handler.setFormatter(formatter)
 logger.addHandler(handler)
 
-
-
-from shaclrules.profileguard import ProfileGuard
-
 plugin_registry = PluginRegistry(plugins_package='plugins')
 
+
 def main():
-     # Load plugins dynamically from the plugins package
+    # Load plugins dynamically from the plugins package
     parser = argparse.ArgumentParser(
                         prog='ProfileGuard',
                         description='Generates a set of validation rules from an application profile. These rules validate implementation models (or derived APs) for consistency.',
@@ -44,7 +42,6 @@ def main():
 
     profile_guard = ProfileGuard(args.ap_shapes, plugin_registry)
 
-
     # --list-plugins
     if args.list_plugins:
         logger.info(f"Plugins defined:")
@@ -60,13 +57,12 @@ def main():
         exit(1)
 
     # --target-class is defined, limit targets
-    if args.target_class != None:
+    if args.target_class is not None:
         profile_guard.source_model.filterTargets(args.target_class)
 
     # --skip-validation not set, validate the model
     if not args.skip_check:
         profile_guard.source_model.validate_input()
-    
 
     # Process
     profile_guard.process()
@@ -88,10 +84,12 @@ def main():
     else:
         print(graph.serialize(format='turtle'))
 
+
 def validPlugin(plugin_name):
     if not plugin_registry.plugin_exists(plugin_name):
         raise argparse.ArgumentTypeError(f"Plugin {plugin_name} is not defined.")
     return plugin_name
+
 
 def validGraphFromFile(arg):
     try:
@@ -100,10 +98,12 @@ def validGraphFromFile(arg):
         raise argparse.ArgumentTypeError(e)
     return graph
 
+
 def targetUris(uri_str):
     if not _is_valid_uri(uri_str):
         raise argparse.ArgumentTypeError(f"Target class {uri_str} is an invalid uri.")
     return URIRef(uri_str)
+
 
 def set_log_level_to_verbosity(logger, verbositylevel):
     if not verbositylevel:
@@ -114,6 +114,7 @@ def set_log_level_to_verbosity(logger, verbositylevel):
         logger.setLevel('INFO')
     else:
         logger.setLevel('DEBUG')
+
 
 if __name__ == '__main__':
     main()

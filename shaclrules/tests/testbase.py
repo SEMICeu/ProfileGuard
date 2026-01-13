@@ -6,8 +6,13 @@ from queue import Queue
 
 from shaclrules.profileguard import ProfileGuard
 
+
 class ValidationReport:
-    def __init__(self, validation_graph : Graph, conforms : bool ):
+    def __init__(
+            self,
+            validation_graph: Graph,
+            conforms: bool
+            ):
         self.conforms = conforms
         self.validation_graph = validation_graph
         self.results = []
@@ -37,27 +42,39 @@ class ValidationReport:
     def graphForPrint(self):
         return self.validation_graph.serialize(format='turtle')
 
+
 class ValidationResult:
-    def __init__(self, report_id : BNode, validation_result : Graph):
+    def __init__(self, report_id: BNode, validation_result: Graph):
         for s, p, o in validation_result.triples((report_id, None, None)):
             match p:
                 case SH.focusNode:
                     self.focusNode = o
                 case SH.resultMessage:
-                    self.resultMessage : str = str(o)
+                    self.resultMessage: str = str(o)
                 case SH.resultPath:
                     self.resultPath = o
+
     def __repr__(self):
-        return f"ValidationResult(fn:{self.focusNode}, rp:{self.resultPath}, msg:{self.resultMessage})"
+        return (
+            f"ValidationResult(fn:{self.focusNode}, rp:{self.resultPath}, "
+            + f"msg:{self.resultMessage})"
+            )
+
 
 class PluginTest:
     def __init__(self, plugin, source_profile, derived_profile=None) -> None:
         ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 
         if derived_profile:
-            self._derived_profile = Graph().parse(f"{ROOT_DIR}/assets/{derived_profile}.ttl", format="text/turtle")
-        
-        graph = Graph().parse(f"{ROOT_DIR}/assets/{source_profile}.ttl", format="text/turtle")
+            self._derived_profile = Graph().parse(
+                f"{ROOT_DIR}/assets/{derived_profile}.ttl",
+                format="text/turtle"
+                )
+
+        graph = Graph().parse(
+            f"{ROOT_DIR}/assets/{source_profile}.ttl",
+            format="text/turtle"
+            )
         self._profileguard = ProfileGuard(graph, MockPluginRegistry(plugin))
 
     def run(self):
@@ -66,9 +83,9 @@ class PluginTest:
         if self._derived_profile:
             self._conformity_checked = True
             conforms, self._validation_graph, report_text = validate(
-                data_graph = self._derived_profile,
-                shacl_graph = self._target_model,
-                advanced = True # Allow execution of SPARQL functions
+                data_graph=self._derived_profile,
+                shacl_graph=self._target_model,
+                advanced=True  # Allow execution of SPARQL functions
             )
             if not isinstance(self._validation_graph, Graph):
                 raise Exception("Error: Could not validate.")
@@ -77,10 +94,19 @@ class PluginTest:
         return self
 
     def debugSave(self):
-        self._derived_profile.serialize(format="turtle", destination="test_data.ttl")
-        self._target_model.serialize(format="turtle", destination="test_shapes.ttl")
+        self._derived_profile.serialize(
+            format="turtle",
+            destination="test_data.ttl"
+            )
+        self._target_model.serialize(
+            format="turtle",
+            destination="test_shapes.ttl"
+            )
         if isinstance(self._validation_graph, Graph):
-            self._validation_graph.serialize(format="turtle", destination="test_validation_report.ttl")
+            self._validation_graph.serialize(
+                format="turtle",
+                destination="test_validation_report.ttl"
+                )
         print("Run: pyshacl -d -a -s test_shapes.ttl test_data.ttl")
 
     def conforms(self):

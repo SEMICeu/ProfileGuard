@@ -10,8 +10,9 @@ from typing import Iterator
 import logging
 logger = logging.getLogger(__name__)
 
+
 class SourceModel:
-    def __init__(self, shape_graph : Graph):
+    def __init__(self, shape_graph: Graph):
         self.node_shape_list = {}
         self._raw_soure_graph = shape_graph
         self.source_graph = ShapesGraph(clone_graph(shape_graph))
@@ -21,14 +22,21 @@ class SourceModel:
             node_shape = SourceNodeShape.createFromPySHACLShape(shape)
 
             if node_shape.getTargetClass() in self.node_shape_list:
-                logger.error(f"Multiple NodeShapes apply to the same targetClass <{node_shape.getTargetClass()}>. This is not supported.")
+                tc = node_shape.getTargetClass()
+                logger.error(
+                    "Multiple NodeShapes apply to the same targetClass"
+                    + f"<{tc}>. This is not supported.")
                 exit(1)
 
-            property_shapes = self.source_graph.shapes_from_uris(shape.property_shapes())
-            
+            property_shapes = self.source_graph.shapes_from_uris(
+                shape.property_shapes()
+                )
+
             for property_shape in property_shapes:
-                node_shape.addPropertyShape(SourcePropertyShape.createFromPySHACLShape(property_shape))
-      
+                node_shape.addPropertyShape(
+                    SourcePropertyShape.createFromPySHACLShape(property_shape)
+                )
+
             self.node_shape_list[node_shape.getTargetClass()] = node_shape
 
     def validate_input(self):
@@ -38,7 +46,7 @@ class SourceModel:
             logger.info("The provided SHACL model contains errors, validations rules can't be generated.")
             logger.error(results_text)
             exit(1)
-    
+
     def __iter__(self) -> Iterator[tuple[URIRef, 'SourceNodeShape']]:
         return iter(self.node_shape_list.items())
 
@@ -63,21 +71,31 @@ class Shape:
             graph.add((b_node, p, o))
         return graph
 
+
 class SourceNodeShape(Shape):
     # Factory to hide interals of PySHACL implementation...
     @classmethod
-    def createFromPySHACLShape(cls, node_shape : PyShaclShape ) -> 'SourceNodeShape':
+    def createFromPySHACLShape(
+            cls,
+            node_shape: PyShaclShape
+            ) -> 'SourceNodeShape':
         node_targets = list(node_shape.target_classes())
         if len(node_targets) == 0:
-            logger.error(f"The NodeShape {node_shape} doesn't define a class target. Only explicit class targets are supported.")
+            logger.error(
+                f"The NodeShape {node_shape} doesn't define"
+                + " a class target. "
+                + "Only explicit class targets are supported.")
             exit(1)
         if len(node_targets) > 1:
-            logger.error(f"The NodeShape {node_shape} has multiple class targets defined. Only one explicit class target is supported.")
+            logger.error(
+                f"The NodeShape {node_shape} has multiple "
+                + "class targets defined. Only one explicit "
+                + "class target is supported.")
             exit(1)
         target_class = node_targets.pop()
-        
+
         return SourceNodeShape(target_class)
-    
+
     def __init__(self, target_class):
         self.target_class = target_class
         self.property_shapes = {}
@@ -91,18 +109,22 @@ class SourceNodeShape(Shape):
 
     def getTargetClass(self):
         return self.target_class
-    
-    def addPropertyShape(self, property_shape : 'SourcePropertyShape'):
+
+    def addPropertyShape(
+            self,
+            property_shape: 'SourcePropertyShape'
+            ):
         # Merge graph... Is this ok? This is unelegant, needs cleaning
         if property_shape.path in self.property_shapes:
             # Internal exposure, fix this
-            self.property_shapes[property_shape.path].p_o_list.update(property_shape.p_o_list)
+            self.property_shapes[property_shape.path].p_o_list.update(
+                property_shape.p_o_list)
         else:
             self.property_shapes[property_shape.path] = property_shape
 
 
 class SourcePropertyShape(Shape):
-    def __init__(self, path : URIRef | BNode | None, p_o_list):
+    def __init__(self, path: URIRef | BNode | None, p_o_list):
         if not isinstance(path, URIRef):
             raise Exception(f"Path should be of type URI, {type(path)} given.")
         self.path = path
@@ -114,15 +136,17 @@ class SourcePropertyShape(Shape):
                 self.required = True
 
     @classmethod
-    def createFromPySHACLShape(cls, property_shape : PyShaclShape ) -> 'SourcePropertyShape':
+    def createFromPySHACLShape(
+            cls,
+            property_shape: PyShaclShape
+            ) -> 'SourcePropertyShape':
         p_o_list = property_shape.sg.predicate_objects(property_shape.node)
-        
+
         # @todo It could be that things are further nested... recurse?
         return SourcePropertyShape(property_shape.path(), set(p_o_list))
 
     def getGraph(self):
         return Shape._p_o_toGraph(self.p_o_list)
-    
-    def __repr__(self):
-          return str(self.path)
 
+    def __repr__(self):
+        return str(self.path)
