@@ -1,6 +1,6 @@
 from rdflib import URIRef
 from shaclrules.sourcemodel import SourceNodeShape, SourcePropertyShape
-from shaclrules.targetmodel import TargetModel
+from shaclrules.targetmodel import ValidationModel
 
 
 class RuleBase:
@@ -12,14 +12,14 @@ class RuleBase:
 
     def nodeShapeRules(
             self,
-            targetModel: TargetModel,
+            targetModel: ValidationModel,
             target,
             nodeshape: SourceNodeShape
             ):
         pass
 
     def propertyShapeRules(
-            self, targetModel: TargetModel,
+            self, targetModel: ValidationModel,
             target_class: URIRef,
             nodeshape: SourceNodeShape,
             propertyshape: SourcePropertyShape

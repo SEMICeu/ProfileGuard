@@ -4,13 +4,14 @@ from rdflib import RDF, BNode, Graph, Literal, Node,  URIRef, SH
 from shaclrules._PG import PG
 import uuid
 import hashlib
+from typing import Optional
 
 import logging
 logger = logging.getLogger(__name__)
 
 
 # Holds the validation model.
-class TargetModel:
+class ValidationModel:
     def __init__(self) -> None:
         self.targets = {}
         self._is_serialized = False
@@ -18,33 +19,44 @@ class TargetModel:
     def getTarget(
             self,
             target_class: URIRef,
-            property_path: URIRef,
-            predicate: URIRef
-            ) -> 'TargetPropertyShape':
+            predicate: URIRef,
+            property_path: Optional[URIRef] = None
+            ) -> 'TargetShape':
         if not isinstance(target_class, URIRef):
             raise Exception('Not good')
-        rule = (target_class, property_path, predicate)
+
+        # Targetting a NodeShape
+        if property_path is None:
+            rule = (target_class, predicate)
+        # Targetting a PropertyShape
+        else:
+            rule = (target_class, predicate, property_path)
         if rule in self.targets:
             return self.targets[rule]
 
-        self.targets[rule] = TargetPropertyShape(
+        self.targets[rule] = TargetShape(
             target_class,
-            property_path,
-            predicate
+            predicate,
+            property_path
             )
         return self.targets[rule]
 
     def setTarget(
             self,
             target_class: URIRef,
-            property_path: URIRef,
+            target: 'TargetShape',
             predicate: URIRef,
-            target: 'TargetPropertyShape'
+            property_path: Optional[URIRef] = None
             ):
         if self._is_serialized:
             raise Exception(
                 "Trying to set target on model that is already serialized.")
-        rule = (target_class, property_path, predicate)
+        # Targetting a NodeShape
+        if property_path is None:
+            rule = (target_class, predicate)
+        # Targetting a PropertyShape
+        else:
+            rule = (target_class, predicate, property_path)
         self.targets[rule] = target
 
     def serialize(self) -> Graph:
@@ -62,12 +74,12 @@ class TargetModel:
         return self._serialized_graph
 
 
-class TargetPropertyShape:
+class TargetShape:
     def __init__(
             self,
             target_class: URIRef,
-            property_path: URIRef,
-            predicate: URIRef
+            predicate: URIRef,
+            property_path: Optional[URIRef] = None
             ):
         self.target_class = target_class
         self.properties = []
@@ -85,17 +97,23 @@ class TargetPropertyShape:
 
         # Technically not needed, but this helps debug SHACL report errors.
         property.addConstraint(PG.hasTargetClass, self.target_class)
-        property.addConstraint(PG.hasPath, self.property_path)
         property.addConstraint(PG.hasPredicate, self.predicate)
+        if self.property_path is not None:
+            property.addConstraint(PG.hasPath, self.property_path)
 
         # If the source profile defines a property, the derived profile must too
-        # @fixme This chould only be added if a property is required
+        # @fixme This chould only be added if a property is required?
         property.addConstraint(SH.minCount, Literal(1))
 
         self.properties.append(property)
         return property
 
     def serialize(self, graph: Graph):
+        if self.property_path is not None:
+            return self.serializePropertyTarget(graph)
+        return self.serializeNodeTarget(graph)
+
+    def serializePropertyTarget(self, graph: Graph):
         seed = (
             str(self.target_class)
             + str(self.property_path)
@@ -132,6 +150,55 @@ class TargetPropertyShape:
             ))
         graph.add((self.target_id, PG.hasTargetClass, self.target_class))
         graph.add((self.target_id, PG.hasPath, self.property_path))
+        graph.add((self.target_id, PG.hasPredicate, self.predicate))
+
+        # property
+        """
+        shacl:property [
+            pg:hasIdentifier "e73b7a1d-98e2-47dc-8c24-daa5b600e990" ;
+            shacl:path shacl:maxCount ;
+            shacl:minCount 1 ; # static, property should always be there.
+            shacl:maxInclusive 1 ;
+        ] .
+        """
+        for property in self.properties:
+            graph.add((identity, SH.property, property.identity))
+            property.serialize(graph)
+
+    def serializeNodeTarget(self, graph: Graph):
+        seed = (
+            str(self.target_class)
+            + str(self.predicate)
+            )
+        h = hashlib.shake_256(seed.encode()).hexdigest(20)
+        identity = URIRef(f"http://data.europa.eu/semic/ns/profileguard#{h}")
+        """
+        [] a shacl:NodeShape ;
+            shacl:target [
+                a pg:nodeShapeByTargetAndPredicate ;
+                pg:hasTargetClass $targetClass ;
+                pg:hasPredicate $predicate ;
+            ] ;
+        """
+        # NodeShape
+
+        graph.add((identity, RDF.type, SH.NodeShape))
+
+        # target
+        graph.add((identity, SH.target, self.target_id))
+        if self.required:
+            graph.add((
+                self.target_id,
+                RDF.type,
+                PG.nodeShapeByTargetAndPredicateRequired
+            ))
+        else:
+            graph.add((
+                self.target_id,
+                RDF.type,
+                PG.nodeShapeByTargetAndPredicate
+            ))
+        graph.add((self.target_id, PG.hasTargetClass, self.target_class))
         graph.add((self.target_id, PG.hasPredicate, self.predicate))
 
         # property

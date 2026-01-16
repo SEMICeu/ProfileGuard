@@ -13,7 +13,6 @@ def test_cardinality_maxcount():
             "cardinality/maxcount_target"
             ) as test:
         test.run()
-
         assert not test.conforms()
 
         result: ValidationResult = next(iter(test.report))
@@ -53,6 +52,6 @@ def test_property_non_optional():
             ) as test:
         test.run()
 
+        assert not test.conforms()
         result: ValidationResult = next(iter(test.report))
         assert result.focusNode == PG.requiredpropertynotfound
-        assert not test.conforms()
