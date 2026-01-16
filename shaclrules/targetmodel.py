@@ -101,7 +101,7 @@ class TargetShape:
         if self.property_path is not None:
             property.addConstraint(PG.hasPath, self.property_path)
 
-        # If the source profile defines a property, the derived profile must too
+        # If the source profile defines a property, so must the derived profile
         # @fixme This chould only be added if a property is required?
         property.addConstraint(SH.minCount, Literal(1))
 

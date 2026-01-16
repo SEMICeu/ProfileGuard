@@ -9,11 +9,13 @@
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix time: <http://www.w3.org/2006/time#> .
+@prefix pg:   <http://data.europa.eu/semic/ns/profileguard#> .
+@prefix pgt:   <http://data.europa.eu/semic/ns/profileguard/tests/> .
 
-<https://example.com/test/node_shape> a sh:NodeShape ;
-    sh:targetClass dcterms:PeriodOfTime ;
+pgt:node_shape1 a sh:NodeShape ;
+    sh:targetClass pgt:Class1 ;
 	sh:nodeKind sh:BlankNode .
 
-<https://example.com/test/node_shape_two> a sh:NodeShape ;
-    sh:targetClass dcterms:description ;
+pgt:node_shape2 a sh:NodeShape ;
+    sh:targetClass pgt:Class2 ;
 	sh:nodeKind sh:BlankNode .

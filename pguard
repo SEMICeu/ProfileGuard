@@ -44,14 +44,14 @@ def main():
 
     # --list-plugins
     if args.list_plugins:
-        logger.info(f"Plugins defined:")
+        logger.info("Plugins defined:")
         for plugin_name, plugin in profile_guard.plugin_registry:
             print(plugin_name)
         exit(1)
 
     # --list-targets
     if args.list_targets:
-        logger.info(f"Classes validated by the provided application profile:")
+        logger.info("Classes validated by the provided application profile:")
         for target, shape in profile_guard.source_model:
             print(target)
         exit(1)

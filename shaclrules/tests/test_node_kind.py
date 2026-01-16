@@ -1,8 +1,9 @@
-from shaclrules.tests.testbase import PluginTest, ValidationResult
+from shaclrules.tests.testbase import PluginTest
 # from shaclrules._PG import PG
 
 # Test specific import
 from shaclrules.plugins.nodekind.rule import Rule
+from rdflib import URIRef
 
 
 # Test that cardinality can only be tightend.
@@ -15,6 +16,7 @@ def test_node_kind():
         test.run()
         assert not test.conforms()
 
-        result: ValidationResult = next(iter(test.report))
+        result = test.report.selectReport(URIRef("http://data.europa.eu/semic/ns/profileguard/tests/node_shape1"))
         expected = "Value is not of Node Kind sh:BlankNode"
+
         assert expected in result.resultMessage

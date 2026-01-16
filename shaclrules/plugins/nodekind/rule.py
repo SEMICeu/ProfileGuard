@@ -14,12 +14,7 @@ class Rule(RuleBase):
         # @todo: Refactor as to hide internals of pyshacl
         graph = nodeshape.shape.sg.graph
 
-        import pprint
-        #pprint.pprint(nodeshape.node)
-        #pprint.pprint(nodeshape.shape.sg.graph.serialize(format="turtle"))
-
         for s, p, o in graph.triples((nodeshape.node, SH.nodeKind, None)):
-            pprint.pprint(o)
             match o:
                 case SH.BlankNode:
                     target = targetModel.getTarget(

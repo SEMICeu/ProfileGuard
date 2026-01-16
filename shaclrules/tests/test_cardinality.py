@@ -15,7 +15,7 @@ def test_cardinality_maxcount():
         test.run()
         assert not test.conforms()
 
-        result: ValidationResult = next(iter(test.report))
+        result: ValidationResult = test.report.selectReport()
         expected = "Value is not <= Literal(\"1\", datatype=xsd:integer)"
         assert expected in result.resultMessage
 
@@ -29,7 +29,7 @@ def test_cardinality_mincount():
         test.run()
 
         assert not test.conforms()
-        result: ValidationResult = next(iter(test.report))
+        result: ValidationResult = test.report.selectReport()
         expected = "Value is not >= Literal(\"2\", datatype=xsd:integer)"
         assert expected in result.resultMessage
 
@@ -53,5 +53,5 @@ def test_property_non_optional():
         test.run()
 
         assert not test.conforms()
-        result: ValidationResult = next(iter(test.report))
+        result: ValidationResult = test.report.selectReport()
         assert result.focusNode == PG.requiredpropertynotfound
