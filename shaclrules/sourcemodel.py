@@ -93,10 +93,11 @@ class SourceNodeShape(Shape):
                 + "class target is supported.")
             exit(1)
         target_class = node_targets.pop()
+        return SourceNodeShape(node_shape, node_shape.node, target_class)
 
-        return SourceNodeShape(target_class)
-
-    def __init__(self, target_class):
+    def __init__(self, shape, node, target_class):
+        self.shape = shape
+        self.node = node
         self.target_class = target_class
         self.property_shapes = {}
 

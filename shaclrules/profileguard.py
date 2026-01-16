@@ -1,5 +1,5 @@
 from shaclrules.sourcemodel import SourceModel
-from shaclrules.targetmodel import TargetModel
+from shaclrules.targetmodel import ValidationModel
 # plugins
 from shaclrules.pluginregistry import PluginRegistryBase
 
@@ -12,7 +12,7 @@ class ProfileGuard:
             ) -> None:
 
         self.source_model = SourceModel(sourceModel)
-        self.target_model = TargetModel()
+        self.target_model = ValidationModel()
 
         self.plugin_registry = pluginRegistry
 

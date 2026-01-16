@@ -1,0 +1,21 @@
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix time: <http://www.w3.org/2006/time#> .
+@prefix pg:   <http://data.europa.eu/semic/ns/profileguard#> .
+@prefix pgt:   <http://data.europa.eu/semic/ns/profileguard/tests/> .
+
+pgt:node_shape1 a sh:NodeShape ;
+    sh:targetClass pgt:Class1 ;
+	sh:nodeKind sh:IRI .
+
+pgt:node_shape2 a sh:NodeShape ;
+    sh:targetClass pgt:Class2 ;
+	sh:nodeKind sh:IRI .

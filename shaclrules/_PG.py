@@ -7,7 +7,7 @@ class PG(DefinedNamespace):
     DESCRIPTION_EDIT_ME_!
 
     Generated from: SOURCE_RDF_FILE_EDIT_ME_!
-    Date: 2026-01-13 08:50:38.410319
+    Date: 2026-01-15 13:17:43.232178
     """
 
     _NS = Namespace("http://data.europa.eu/semic/ns/profileguard#")
@@ -19,6 +19,8 @@ class PG(DefinedNamespace):
     hasPath: URIRef  # The path.
     hasPredicate: URIRef  # The predicate target.
     hasTargetClass: URIRef  # The taget class.
+    nodeShapeByTargetAndPredicate: URIRef  # The class of constraint components.
+    nodeShapeByTargetAndPredicateRequired: URIRef  # The class of constraint components.
     properyShapeByTargetAndPathAndPredicate: URIRef  # The class of constraint components.
     properyShapeByTargetAndPathAndPredicateRequired: URIRef  # The class of constraint components.
     requiredpropertynotfound: URIRef  # Indicated a mandatory property is missing in the derived AP.

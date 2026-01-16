@@ -1,8 +1,9 @@
-from rdflib import Graph, BNode, SH
+from rdflib import Graph, BNode, SH, URIRef
 import os
 from shaclrules.pluginregistry import MockPluginRegistry
 from pyshacl import validate
 from queue import Queue
+from typing import Optional, List
 
 from shaclrules.profileguard import ProfileGuard
 
@@ -15,7 +16,7 @@ class ValidationReport:
             ):
         self.conforms = conforms
         self.validation_graph = validation_graph
-        self.results = []
+        self.results: List[ValidationResult] = []
         results = validation_graph.query("""
         SELECT ?result
         WHERE {
@@ -41,6 +42,22 @@ class ValidationReport:
 
     def graphForPrint(self):
         return self.validation_graph.serialize(format='turtle')
+
+    def selectReport(
+            self,
+            focusNode: Optional[URIRef] = None
+            ) -> "ValidationResult":
+        selected_results = []
+        for result in self.results:
+            if result.focusNode == focusNode:
+                continue
+            selected_results.append(result)
+        reports_count = len(selected_results)
+        if reports_count != 1:
+            raise Exception((
+                "Exactly one report result should be selected. " +
+                f"Got {reports_count}"))
+        return selected_results.pop()
 
 
 class ValidationResult:

@@ -49,6 +49,31 @@ pg:properyShapeByTargetAndPathAndPredicate
 		}
 		""" .
 
+pg:nodeShapeByTargetAndPredicate
+	a sh:SPARQLTargetType ;
+	rdfs:subClassOf sh:Target ;
+	sh:labelTemplate "All NodeShapes targetting {$target}" ;
+	sh:parameter [
+		sh:path pg:hasTargetClass ;
+		sh:description "The targetClass of the NodeShape." ;
+		sh:nodeKind sh:IRI ;
+	] ;
+    sh:parameter [
+		sh:path pg:hasPredicate ;
+		sh:description "The NodeShape needs a triple with this predicate" ;
+		sh:nodeKind sh:IRI ;
+	] ;
+	sh:prefixes pg: ;
+
+	sh:select """
+		SELECT distinct (?node AS ?this)
+		WHERE {
+			?node a sh:NodeShape .
+			?node sh:targetClass $hasTargetClass .
+            ?node $hasPredicate ?obj .
+		}
+		""" .
+
 pg:properyShapeByTargetAndPathAndPredicateRequired
 	a sh:SPARQLTargetType ;
 	rdfs:subClassOf sh:Target ;
@@ -79,6 +104,33 @@ pg:properyShapeByTargetAndPathAndPredicateRequired
                 ?node sh:property ?property .
                 ?property sh:path $hasPath .
                 ?property $hasPredicate ?obj .
+			}
+		}
+		""" .
+
+pg:nodeShapeByTargetAndPredicateRequired
+	a sh:SPARQLTargetType ;
+	rdfs:subClassOf sh:Target ;
+	sh:labelTemplate "All NodeShapes targetting {$target}" ;
+	sh:parameter [
+		sh:path pg:hasTargetClass ;
+		sh:description "The targetClass of the NodeShape." ;
+		sh:nodeKind sh:IRI ;
+	] ;
+    sh:parameter [
+		sh:path pg:hasPredicate ;
+		sh:description "The NodeShape needs a triple with this predicate" ;
+		sh:nodeKind sh:IRI ;
+	] ;
+	sh:prefixes pg: ;
+
+	sh:select """
+		SELECT distinct (COALESCE(?node, pg:requiredpropertynotfound) AS ?this)
+		WHERE {
+			?node a sh:NodeShape .
+			?node sh:targetClass $hasTargetClass .
+			OPTIONAL {
+				?node $hasPredicate ?obj .
 			}
 		}
 		""" .
