@@ -1,0 +1,72 @@
+[build-system]
+requires = ["setuptools>=45", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ProfileGuard"
+version = "0.0.1"
+description = "SHACL profile validation tool"
+requires-python = ">=3.8"
+dependencies = [
+    "html5rdf==1.2.1",
+    "owlrl==7.1.4",
+    "prettytable==3.16.0",
+    "Pygments==2.19.2",
+    "pyparsing==3.2.3",
+    "pyshacl==0.30.1",
+    "rdflib==7.1.4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.4.2",
+    "poethepoet",
+]
+
+# Poe the Poet task definitions
+# 
+# Installation:
+#   pip install poethepoet
+#   pip install -e ".[dev]"  # Install ProfileGuard with dev dependencies
+#
+# Usage:
+#   poe <task-name>
+#   Example: poe test, poe validate-geodcat
+#
+[tool.poe.tasks]
+
+# Basic tasks
+[tool.poe.tasks.test]
+help = "Run pytest tests"
+cmd = "pytest -s"
+
+# SHACL validation tasks
+[tool.poe.tasks.generate-pg]
+help = "Generate shaclrules/_PG.py from profileguard.ttl"
+script = "scripts:generate_pg"
+
+[tool.poe.tasks.dcat-ap-rules]
+help = "Generate dcat-ap-rules.ttl using pguard"
+script = "scripts:run_pguard"
+deps = ["generate-pg"]
+
+[tool.poe.tasks.validate-geodcat]
+help = "Validate geodcat using pyshacl"
+cmd = "pyshacl -s dcat-ap-rules.ttl -m -a -f human geodcat-ap-SHACL.ttl"
+deps = ["dcat-ap-rules"]
+
+# Convenience tasks
+[tool.poe.tasks.clean]
+help = "Clean generated files"
+script = "scripts:clean_files"
+
+[tool.poe.tasks.freeze]
+help = "Generate requirements.txt for compatibility (optional)"
+cmd = "pip freeze > requirements.txt"
+
+# Optional: pytest configuration
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+python_functions = "test_*"
+addopts = "-v"
