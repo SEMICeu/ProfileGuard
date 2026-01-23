@@ -1,3 +1,5 @@
 .venv
 *.pyc
 test_*.ttl
+ProfileGuard.egg-info
+shaclrules/_PG.py

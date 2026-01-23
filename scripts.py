@@ -14,20 +14,23 @@ def generate_pg():
     print("Generating _PG.py from profileguard.ttl...")
     
     # Find the rdflib defined_namespace_creator.py
-    # Works on both Windows and Unix
-    venv_lib = Path(".venv") / "Lib" if sys.platform == "win32" else Path(".venv") / "lib"
+    # Use site module to find site-packages location
+    import site
+    site_packages = site.getsitepackages()
     
-    # Find python version directory
-    python_dirs = list(venv_lib.glob("python3.*"))
-    if not python_dirs:
-        print("Error: Could not find Python site-packages directory")
+    creator_script = None
+    for site_pkg in site_packages:
+        potential_script = Path(site_pkg) / "rdflib" / "tools" / "defined_namespace_creator.py"
+        if potential_script.exists():
+            creator_script = potential_script
+            break
+    
+    if not creator_script:
+        print("Error: Could not find defined_namespace_creator.py")
+        print(f"Searched in: {site_packages}")
         sys.exit(1)
     
-    creator_script = python_dirs[0] / "site-packages" / "rdflib" / "tools" / "defined_namespace_creator.py"
-    
-    if not creator_script.exists():
-        print(f"Error: Could not find defined_namespace_creator.py at {creator_script}")
-        sys.exit(1)
+    print(f"Using: {creator_script}")
     
     # Change to shaclrules directory and run the script
     original_dir = os.getcwd()
