@@ -39,6 +39,7 @@ dev = [
 [tool.poe.tasks.test]
 help = "Run pytest tests"
 cmd = "pytest -s"
+deps = ["generate-pg"]
 
 # SHACL validation tasks
 [tool.poe.tasks.generate-pg]
@@ -46,12 +47,12 @@ help = "Generate shaclrules/_PG.py from profileguard.ttl"
 script = "scripts:generate_pg"
 
 [tool.poe.tasks.dcat-ap-rules]
-help = "Generate dcat-ap-rules.ttl using pguard"
+help = "Generate dcat-ap-rules.ttl using pguard (depends on generate-pg)"
 script = "scripts:run_pguard"
 deps = ["generate-pg"]
 
 [tool.poe.tasks.validate-geodcat]
-help = "Validate geodcat using pyshacl"
+help = "Validate geodcat using pyshacl (depends on dcat-ap-rules)"
 cmd = "pyshacl -s dcat-ap-rules.ttl -m -a -f human geodcat-ap-SHACL.ttl"
 deps = ["dcat-ap-rules"]
 
