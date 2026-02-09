@@ -20,7 +20,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest==8.4.2",
-    "poethepoet",
+    "poethepoet==0.40.0",
 ]
 
 # Poe the Poet task definitions
