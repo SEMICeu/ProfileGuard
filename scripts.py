@@ -6,7 +6,6 @@ import os
 import sys
 import subprocess
 from pathlib import Path
-import glob
 
 
 def generate_pg():
@@ -20,7 +19,8 @@ def generate_pg():
     
     creator_script = None
     for site_pkg in site_packages:
-        potential_script = Path(site_pkg) / "rdflib" / "tools" / "defined_namespace_creator.py"
+        path_script = "rdflib/tools/defined_namespace_creator.py"
+        potential_script = Path(site_pkg) / path_script
         if potential_script.exists():
             creator_script = potential_script
             break
@@ -37,7 +37,7 @@ def generate_pg():
     os.chdir("shaclrules")
     
     try:
-        result = subprocess.run([
+        subprocess.run([
             sys.executable,
             str(creator_script),
             "profileguard.ttl",
@@ -65,7 +65,7 @@ def run_pguard():
     
     try:
         # Run pguard as a Python script
-        result = subprocess.run([
+        subprocess.run([
             sys.executable,
             str(pguard_script),
             "dcat-ap-SHACL.ttl",
