@@ -1,4 +1,6 @@
 # ProfileGuard
+## Disclaimer
+This tool is highly experimental. You are invited to provide feedback, but for the time being, results should not be considered reliable.
 
 ## Setup
 Run make to install dependencies and run the tests.
